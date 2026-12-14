@@ -1,0 +1,36 @@
+# Prüft bei jedem Pull Request, ob die App noch baut. Erstellt kein Release, die APK liegt nur als Artefakt beim Lauf.
+
+name: APK prüfen
+
+on:
+  pull_request:
+    paths:
+      - "android-app/**"
+      - ".github/workflows/apk*.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: android-app
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v5
+      - name: APK bauen
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:assembleDebug --stacktrace
+      - uses: actions/upload-artifact@v4
+        with:
+          name: friday-apk
+          path: android-app/app/build/outputs/apk/debug/*.apk
+          retention-days: 7

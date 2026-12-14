@@ -1,0 +1,105 @@
+# Baut bei jeder Änderung an der App automatisch eine neue APK und stellt sie als Download bereit.
+#
+# Neueste Version immer hier (auf dem Handy öffnen):
+# https://github.com/severinwirz/friday-glasses/releases/latest/download/friday.apk
+#
+# Damit die neue APK als UPDATE über die alte installiert wird (ohne Deinstallieren,
+# alle Daten bleiben), wird sie mit dem gleichen Schlüssel signiert wie in Android Studio.
+# Dafür einmalig das Secret ANDROID_DEBUG_KEYSTORE im Repo anlegen (gleich wie bei Viajes).
+
+name: APK bauen
+
+on:
+  push:
+    branches: [main, master]
+    paths:
+      - "android-app/**"
+      - ".github/workflows/apk.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: android-app
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: gradle/actions/setup-gradle@v5
+
+      - name: Gleichen Schlüssel wie Android Studio verwenden
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_DEBUG_KEYSTORE }}
+        run: |
+          if [ -z "$KEYSTORE" ]; then
+            if [ "${{ github.repository }}" = "severinwirz/friday-glasses" ]; then
+              echo "::error::Secret ANDROID_DEBUG_KEYSTORE fehlt. Ohne diesen Schlüssel liesse sich die APK nur nach Deinstallieren installieren (Daten weg). Abbruch."
+              exit 1
+            fi
+            # Eigene Kopie (Fork): ohne Secret baut Gradle mit einem eigenen Debug-Schlüssel.
+            echo "::warning::Kein ANDROID_DEBUG_KEYSTORE: Updates lassen sich dann nur nach Deinstallieren installieren."
+            exit 0
+          fi
+          ks="$RUNNER_TEMP/debug.keystore"
+          echo "$KEYSTORE" | base64 -d > "$ks"
+          keytool -list -keystore "$ks" -storepass android -alias androiddebugkey >/dev/null
+          echo "FRIDAY_DEBUG_KEYSTORE=$ks" >> "$GITHUB_ENV"
+          # Öffentlicher Fingerabdruck (kein Geheimnis): muss bei jedem Build gleich sein.
+          keytool -list -v -keystore "$ks" -storepass android -alias androiddebugkey | grep "SHA256:"
+          echo "Schlüssel ok."
+
+      - name: APK bauen
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:assembleDebug --stacktrace
+
+      - name: Signatur prüfen
+        run: |
+          apk=$(ls app/build/outputs/apk/debug/*.apk | head -1)
+          apksigner=$(ls $ANDROID_HOME/build-tools/*/apksigner | sort -V | tail -1)
+          $apksigner verify --print-certs "$apk" | grep "SHA-256"
+
+      - name: Version auslesen
+        id: version
+        run: |
+          apk=$(ls app/build/outputs/apk/debug/*.apk | head -1)
+          aapt=$(ls $ANDROID_HOME/build-tools/*/aapt | sort -V | tail -1)
+          name=$($aapt dump badging "$apk" | sed -n "s/.*versionName='\([^']*\)'.*/\1/p")
+          [ -z "$name" ] && name=$(date +%y%m%d.%H%M)
+          # Jeder Build bekommt eine eigene Release-Nummer, auch wenn versionName gleich bleibt.
+          name="$name-b${{ github.run_number }}"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          mkdir -p ausgabe
+          cp "$apk" "ausgabe/friday-$name.apk"
+          cp "$apk" ausgabe/friday.apk
+          echo "Version: $name"
+
+      - name: Release mit Download erstellen
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.version.outputs.name }}
+          name: Friday ${{ steps.version.outputs.name }}
+          target_commitish: ${{ github.sha }}
+          make_latest: "true"
+          body: |
+            **Installieren:** `friday.apk` auf dem Handy herunterladen und öffnen → «Aktualisieren».
+            Nicht vorher deinstallieren – dann bleiben alle Einstellungen erhalten.
+
+            Letzte Änderung: ${{ github.event.head_commit.message }}
+          files: |
+            android-app/ausgabe/friday-${{ steps.version.outputs.name }}.apk
+            android-app/ausgabe/friday.apk

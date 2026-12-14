@@ -1,0 +1,273 @@
+[
+ {
+  "name": "look",
+  "description": "Take a photo with the user's glasses camera to see what they are looking at. Use it whenever the user asks about something in front of them (what is this, read this), OR asks for game moves / advice on a board or cards (chess board, poker cards, board game: what move to play, evaluate my position, read the board).",
+  "parameters": {
+   "type": "OBJECT",
+   "properties": {
+    "reason": {
+     "type": "STRING",
+     "description": "Why you are looking, e.g. 'read the chess board' or 'read the sign'."
+    }
+   },
+   "required": [
+    "reason"
+   ]
+  }
+ },
+ {
+  "name": "clock",
+  "description": "The current local time, day and date. Use it whenever the user asks the time, day or date ('wie spät isch es', 'welcher Tag ist heute').",
+  "parameters": {
+   "type": "OBJECT",
+   "properties": {}
+  }
+ },
+ {
+  "name": "battery",
+  "description": "Battery level of the user's glasses and phone. Use it whenever they ask about battery ('glasses ki battery kitni hai', 'how much charge').",
+  "parameters": {
+   "type": "OBJECT",
+   "properties": {}
+  }
+ },
+ {
+  "name": "remember",
+  "description": "Save something the user wants Friday to remember long-term.",
+  "parameters": {
+   "type": "OBJECT",
+   "properties": {
+    "text": {
+     "type": "STRING",
+     "description": "What to remember, as one clear sentence in English, even when the user spoke German or Swiss German, e.g. 'The user's car is parked in lot B, level 3.'"
+    },
+    "topic": {
+     "type": "STRING",
+     "description": "Only when this replaces an older memory of the same thing: a short label, e.g. 'parking spot', 'current city', 'wifi password location'."
+    },
+    "expires": {
+     "type": "STRING",
+     "description": "Only for something that stops mattering: the last date it matters, YYYY-MM-DD (a parking spot: today; a trip: its last day)."
+    }
+   },
+   "required": [
+    "text"
+   ]
+  }
+ },
+ {
+  "name": "recall",
+  "description": "Search Friday's long-term memory and past conversations.",
+  "parameters": {
+   "type": "OBJECT",
+   "properties": {
+    "query": {
+     "type": "STRING",
+     "description": "What to search for, in English keywords even when the user spoke German or Swiss German (memories are saved in English), e.g. 'car parking' or 'mom birthday'."
+    }
+   },
+   "required": [
+    "query"
+   ]
+  }
+ },
+ {
+  "name": "forget",
+  "description": "Delete something from Friday's long-term memory when the user asks. If several memories fit, it returns them: ask the user which one, then call forget again with its id.",
+  "parameters": {
+   "type": "OBJECT",
+   "properties": {
+    "query": {
+     "type": "STRING",
+     "description": "What to forget, in English keywords, e.g. 'mom birthday'."
+    },
+    "id": {
+     "type": "STRING",
+     "description": "Only on the second call: the id of the memory the user chose."
+    }
+   },
+   "required": [
+    "query"
+   ]
+  }
+ },
+ {
+  "name": "take_photo",
+  "description": "Take a photo with the glasses and save it to the phone's gallery (Bilder/Friday). For when the user wants a picture, not for looking at something.",
+  "parameters": {
+   "type": "OBJECT",
+   "properties": {}
+  }
+ },
+ {
+  "name": "set_timer",
+  "description": "Start a countdown timer in the phone's clock app.",
+  "parameters": {
+   "type": "OBJECT",
+   "properties": {
+    "minutes": {
+     "type": "NUMBER",
+     "description": "Minutes."
+    },
+    "seconds": {
+     "type": "NUMBER",
+     "description": "Extra seconds."
+    },
+    "label": {
+     "type": "STRING",
+     "description": "Optional name, e.g. 'Pasta'."
+    }
+   }
+  }
+ },
+ {
+  "name": "set_alarm",
+  "description": "Set an alarm in the phone's clock app (24-hour time).",
+  "parameters": {
+   "type": "OBJECT",
+   "properties": {
+    "hour": {
+     "type": "NUMBER",
+     "description": "0-23."
+    },
+    "minute": {
+     "type": "NUMBER",
+     "description": "0-59."
+    },
+    "label": {
+     "type": "STRING",
+     "description": "Optional name."
+    }
+   },
+   "required": [
+    "hour"
+   ]
+  }
+ },
+ {
+  "name": "navigate",
+  "description": "Start Google Maps navigation on the phone.",
+  "parameters": {
+   "type": "OBJECT",
+   "properties": {
+    "destination": {
+     "type": "STRING",
+     "description": "Address or place name."
+    },
+    "mode": {
+     "type": "STRING",
+     "enum": [
+      "drive",
+      "walk",
+      "bike",
+      "transit"
+     ],
+     "description": "Default drive."
+    }
+   },
+   "required": [
+    "destination"
+   ]
+  }
+ },
+ {
+  "name": "call_contact",
+  "description": "Phone a contact from the phone's address book by name.",
+  "parameters": {
+   "type": "OBJECT",
+   "properties": {
+    "name": {
+     "type": "STRING",
+     "description": "Contact name as the user says it."
+    }
+   },
+   "required": [
+    "name"
+   ]
+  }
+ },
+ {
+  "name": "calendar_events",
+  "description": "Read the user's appointments from the phone's calendars (Google, Samsung).",
+  "parameters": {
+   "type": "OBJECT",
+   "properties": {
+    "range": {
+     "type": "STRING",
+     "enum": [
+      "today",
+      "tomorrow",
+      "week"
+     ],
+     "description": "Which days."
+    }
+   },
+   "required": [
+    "range"
+   ]
+  }
+ },
+ {
+  "name": "live_camera",
+  "description": "Turn the live camera on or off: while on, you receive about one frame per second from the glasses and can watch along (repairs, cooking, assembling, finding things).",
+  "parameters": {
+   "type": "OBJECT",
+   "properties": {
+    "action": {
+     "type": "STRING",
+     "enum": [
+      "start",
+      "stop"
+     ],
+     "description": "start or stop."
+    }
+   },
+   "required": [
+    "action"
+   ]
+  }
+ },
+ {
+  "name": "play_music",
+  "description": "Music on the phone (Spotify): play the user's favourite songs, pause, resume, next, previous.",
+  "parameters": {
+   "type": "OBJECT",
+   "properties": {
+    "action": {
+     "type": "STRING",
+     "enum": [
+      "play_favorites",
+      "pause",
+      "resume",
+      "next",
+      "previous"
+     ],
+     "description": "play_favorites starts Spotify with the user's Liked Songs."
+    }
+   },
+   "required": [
+    "action"
+   ]
+  }
+ },
+ {
+  "name": "record_video",
+  "description": "Start or stop a video recording with the glasses camera (no sound, max 3 minutes), saved to the phone's gallery (Filme/Friday).",
+  "parameters": {
+   "type": "OBJECT",
+   "properties": {
+    "action": {
+     "type": "STRING",
+     "enum": [
+      "start",
+      "stop"
+     ],
+     "description": "start or stop the recording."
+    }
+   },
+   "required": [
+    "action"
+   ]
+  }
+ }
+]
