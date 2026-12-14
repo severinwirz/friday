@@ -24,8 +24,8 @@ android {
         applicationId = "ch.severinwirz.friday" // own app id: installs next to the original Ronie Go
         minSdk = 34 // the Meta DAT Android SDK needs Android 14+
         targetSdk = 35
-        versionCode = 25
-        versionName = "1.11.0"
+        versionCode = 26
+        versionName = "1.11.1"
         // Only the phone's ABI: the Google Home SDK pulls in libs for 7 ABIs (APK grew to 165 MB).
         ndk { abiFilters += "arm64-v8a" }
         // Meta Wearables SDK app credentials. "0" works while Developer Mode is on in the Meta AI app.
